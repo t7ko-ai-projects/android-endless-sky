@@ -53,6 +53,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Wormhole.h"
 
 #include <algorithm>
+#include <map>
 #include <cmath>
 #include <limits>
 #include <ranges>
@@ -502,8 +503,102 @@ void AI::IssueFormationChange(PlayerInfo &player)
 
 
 
+namespace {
+	// t7: disabled ships the escorts were told to destroy, and the system that was in.
+	vector<weak_ptr<Ship>> destroyQueue;
+	const System *destroySystem = nullptr;
+	bool destroyAnnounced = false;
+}
+
+
+
+void AI::QueueDestroy(const vector<shared_ptr<Ship>> &targets)
+{
+	destroyQueue.assign(targets.begin(), targets.end());
+	destroySystem = nullptr;
+	destroyAnnounced = false;
+}
+
+
+
+void AI::StepDestroyQueue(const PlayerInfo &player)
+{
+	const Ship *flagship = player.Flagship();
+	if(destroyQueue.empty() || !flagship)
+		return;
+	if(!destroySystem)
+		destroySystem = flagship->GetSystem();
+	// Leaving the system ends it.
+	if(destroySystem != flagship->GetSystem())
+	{
+		destroyQueue.clear();
+		return;
+	}
+	// Drop targets that are gone or no longer disabled.
+	erase_if(destroyQueue, [this](const weak_ptr<Ship> &it) {
+		const shared_ptr<Ship> target = it.lock();
+		return !target || !target->IsDisabled() || !target->IsTargetable() || target->GetSystem() != destroySystem;
+	});
+	if(destroyQueue.empty())
+		return;
+	if(!destroyAnnounced)
+	{
+		destroyAnnounced = true;
+		const shared_ptr<Ship> first = destroyQueue.front().lock();
+		Messages::Add({"Your fleet is destroying " + to_string(destroyQueue.size()) + " disabled "
+			+ (first ? first->DisplayModelName() : string("ships")) + ".",
+			GameData::MessageCategories().Get("normal")});
+	}
+
+	// How many escorts each target already has.
+	map<const Ship *, int> assigned;
+	for(const weak_ptr<Ship> &it : destroyQueue)
+		assigned[it.lock().get()] = 0;
+	for(const auto &it : orders)
+		if(it.second.Has(Orders::Types::FINISH_OFF))
+		{
+			const auto found = assigned.find(it.second.GetTargetShip().get());
+			if(found != assigned.end())
+				++found->second;
+		}
+
+	// Every armed escort here without a target from the queue gets the least-covered one.
+	for(const shared_ptr<Ship> &escort : player.Ships())
+	{
+		if(escort.get() == flagship || escort->IsParked() || escort->IsDestroyed() || escort->IsDisabled()
+				|| escort->GetSystem() != destroySystem || escort->Weapons().empty())
+			continue;
+		const auto existing = orders.find(escort.get());
+		if(existing != orders.end() && existing->second.Has(Orders::Types::FINISH_OFF)
+				&& assigned.contains(existing->second.GetTargetShip().get()))
+			continue;
+		shared_ptr<Ship> best;
+		int bestCount = 0;
+		for(const weak_ptr<Ship> &it : destroyQueue)
+		{
+			const shared_ptr<Ship> target = it.lock();
+			const int count = assigned[target.get()];
+			if(!best || count < bestCount)
+			{
+				best = target;
+				bestCount = count;
+			}
+		}
+		if(!best)
+			break;
+		OrderSingle newOrder{Orders::Types::FINISH_OFF};
+		newOrder.SetTargetShip(best);
+		bool replace = true;
+		orders[escort.get()].Add(newOrder, &replace);
+		++assigned[best.get()];
+	}
+}
+
+
+
 void AI::IssueShipTarget(const shared_ptr<Ship> &target)
 {
+	destroyQueue.clear();
 	bool isEnemy = target->GetGovernment()->IsEnemy();
 	// TODO: There's an error in the code style checker that flags using {} instead of () below.
 	OrderSingle newOrder(isEnemy ?
@@ -518,6 +613,7 @@ void AI::IssueShipTarget(const shared_ptr<Ship> &target)
 
 void AI::IssueAsteroidTarget(const shared_ptr<Minable> &targetAsteroid)
 {
+	destroyQueue.clear();
 	OrderSingle newOrder{Orders::Types::MINE};
 	newOrder.SetTargetAsteroid(targetAsteroid);
 	IssueOrder(newOrder,
@@ -528,6 +624,7 @@ void AI::IssueAsteroidTarget(const shared_ptr<Minable> &targetAsteroid)
 
 void AI::IssueMoveTarget(const Point &target, const System *moveToSystem)
 {
+	destroyQueue.clear();
 	OrderSingle newOrder{Orders::Types::MOVE_TO};
 	newOrder.SetTargetPoint(target);
 	newOrder.SetTargetSystem(moveToSystem);
@@ -628,6 +725,12 @@ void AI::UpdateKeys(PlayerInfo &player, const Command &activeCommands)
 		newOrder.SetTargetShip(player.FlagshipPtr());
 		IssueOrder(newOrder, "gathering around your flagship.");
 	}
+
+	// t7: a fleet order from the player cancels the destroy queue; otherwise hand it out.
+	if(activeCommands.Has(Command::FIGHT | Command::GATHER | Command::HOLD_POSITION
+			| Command::HOLD_FIRE | Command::HARVEST))
+		destroyQueue.clear();
+	StepDestroyQueue(player);
 
 	// Get rid of any invalid orders. Carried ships will retain orders in case they are deployed.
 	for(auto it = orders.begin(); it != orders.end(); )

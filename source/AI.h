@@ -66,12 +66,17 @@ public:
 	void IssueShipTarget(const std::shared_ptr<Ship> &target);
 	void IssueAsteroidTarget(const std::shared_ptr<Minable> &targetAsteroid);
 	void IssueMoveTarget(const Point &target, const System *moveToSystem);
+	// t7: have the escorts destroy these disabled ships, spread among them, each escort
+	// taking the next one when its target is gone. Any other fleet order cancels it.
+	static void QueueDestroy(const std::vector<std::shared_ptr<Ship>> &targets);
 	// t7: whether every ship this fleet command would go to already has its order,
 	// so that giving the command again would turn it off.
 	bool FleetHasOrder(const Command &command) const;
 
 	// Commands issued via the keyboard (mostly, to the flagship).
 	void UpdateKeys(PlayerInfo &player, const Command &activeCommands);
+	// t7: hand out the queued targets of QueueDestroy.
+	void StepDestroyQueue(const PlayerInfo &player);
 
 	// Allow the AI to track any events it is interested in.
 	void UpdateEvents(const std::list<ShipEvent> &events);
