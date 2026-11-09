@@ -51,6 +51,8 @@ Each fork feature gets one step: one action and one thing to look at.
    the boarding screen, tap Done and hide: the light goes out and the ship is gone from the grid.
    With escorts, disable two ships of one model, open the grid and tap **Destroy disabled**
    on one: your escorts destroy both. Tap **Attack** on another: they attack it.
+16. **Build note** ([spec](build-note.md)). On the main menu, above the version, a short
+   description of the build and its date.
 
 ## Adding a feature
 
