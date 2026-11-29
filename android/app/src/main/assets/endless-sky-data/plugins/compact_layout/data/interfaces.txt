@@ -869,4 +869,10 @@ interface "info panel"
 		from -860 -50 to -770 0 bottom right
 	button b "To _Bottom"
 		from -860 -50 to -770 0 bottom right
+	# t7: keep the selected captured ships (no longer offered for bulk sale).
+	visible if "t7 can keep"
+	sprite "ui/dialog cancel"
+		from -1060 -50 to -970 0 bottom right
+	button e "K_eep"
+		from -1060 -50 to -970 0 bottom right
 	visible

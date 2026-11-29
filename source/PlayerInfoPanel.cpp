@@ -193,6 +193,13 @@ void PlayerInfoPanel::Draw()
 	// Fill in the information for how this interface should be drawn.
 	Information interfaceInfo;
 	interfaceInfo.SetCondition("player tab");
+	// t7: Keep, when a selected ship is a captured one awaiting sale.
+	for(int i : panelState.AllSelected())
+		if(i >= 0 && i < static_cast<int>(panelState.Ships().size()) && player.IsCaptured(*panelState.Ships()[i]))
+		{
+			interfaceInfo.SetCondition("t7 can keep");
+			break;
+		}
 	if(panelState.CanEdit() && !panelState.Ships().empty())
 	{
 		bool allParked = true;
@@ -403,6 +410,13 @@ bool PlayerInfoPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &comman
 	}
 	else if((key == 't' || key == 'b') && panelState.CanEdit() && !panelState.AllSelected().empty())
 		MoveSelectedShips(key == 't');
+	else if(key == 'e' && !panelState.AllSelected().empty())
+	{
+		// t7: keep the selected captured ships (drop their tag).
+		for(int i : panelState.AllSelected())
+			if(i >= 0 && i < static_cast<int>(panelState.Ships().size()))
+				player.SetCaptured(*panelState.Ships()[i], false);
+	}
 	else if(panelState.CanEdit() && (key == 'k' || (key == 'p' && shift)) && !panelState.AllSelected().empty())
 	{
 		// Toggle the parked status for all selected ships.
@@ -671,6 +685,10 @@ void PlayerInfoPanel::DrawPlayer(const Rectangle &bounds)
 		}
 	table.DrawTruncatedPair("active escorts:", dim,
 		to_string(activeEscorts) + " (" + to_string(escortsHere) + " here)", bright, Truncate::MIDDLE, true);
+	// t7: captured ships awaiting sale.
+	if(player.CapturedCount())
+		table.DrawTruncatedPair("captured to sell:", dim, to_string(player.CapturedCount()), bright,
+			Truncate::MIDDLE, true);
 
 	// Determine the player's combat rating.
 	int combatExperience = player.Conditions().Get("combat rating");
@@ -838,7 +856,9 @@ void PlayerInfoPanel::DrawFleet(const Rectangle &bounds)
 		);
 
 		// Indent the ship name if it is a fighter or drone.
-		table.Draw(ship.CanBeCarried() ? "    " + ship.GivenName() : ship.GivenName());
+		// t7: a "*" marks a captured ship awaiting sale.
+		const string mark = player.IsCaptured(ship) && !isFlagship ? "* " : "";
+		table.Draw(ship.CanBeCarried() ? "    " + mark + ship.GivenName() : mark + ship.GivenName());
 		table.Draw(ship.DisplayModelName());
 
 		const System *system = ship.GetSystem();

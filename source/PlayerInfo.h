@@ -156,6 +156,11 @@ public:
 	bool ShouldLaunch() const;
 	// Check whether the player has given the command for their fleet to cloak.
 	bool IsCloaking() const;
+	// t7: ships captured by boarding and not yet sold or marked to keep.
+	bool IsCaptured(const Ship &ship) const;
+	void SetCaptured(const Ship &ship, bool captured);
+	// How many of the player's ships carry the tag.
+	int CapturedCount() const;
 	void SetCloaking(bool isCloaking);
 
 	// Access the player's accounting information.
@@ -493,6 +498,8 @@ private:
 	const Planet *planet = nullptr;
 	bool shouldLaunch = false;
 	bool isCloaking = false;
+	// t7: UUIDs of the captured ships awaiting sale.
+	std::set<std::string> capturedShips;
 	bool isDead = false;
 	bool displayCarrierHelp = false;
 

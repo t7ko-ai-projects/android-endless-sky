@@ -14,6 +14,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 */
 
 #include "PlanetPanel.h"
+#include "Color.h"
+#include "text/Font.h"
 
 #include "Information.h"
 
@@ -236,6 +238,17 @@ void PlanetPanel::Draw()
 
 	const Interface *ui = GameData::Interfaces().Get(Screen::Width() < 1280 ? "planet (small screen)" : "planet");
 	ui->Draw(info, this);
+
+	// t7: a reminder of captured ships to sell, where there is a shipyard.
+	if(info.HasCondition("has shipyard") && player.CapturedCount())
+	{
+		const Font &font = FontSet::Get(18);
+		const int count = player.CapturedCount();
+		const string text = to_string(count) + " captured ship" + (count == 1 ? "" : "s") + " to sell";
+		const Point pos(Screen::Right() - 20. - font.Width(text), Screen::Top() + 15.);
+		font.Draw(text, pos + Point(1., 1.), Color(0.f, 1.f));
+		font.Draw(text, pos, Color(1.f, .85f, 0.f, 1.f));
+	}
 
 	// The description text needs to be updated because player conditions can be changed
 	// after the panel's creation, such as the player accepting a mission on the Job Board.

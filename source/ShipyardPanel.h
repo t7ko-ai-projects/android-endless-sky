@@ -51,6 +51,9 @@ protected:
 	virtual void Sell(bool storeOutfits);
 	// t7: the usual sale dialog, once the flagship warning (if any) was passed.
 	void SellAfterFlagshipWarning(bool storeOutfits);
+	// t7: select the captured ships here (flagship excepted); untag the selected ones.
+	void SelectCaptured();
+	void KeepSelected();
 	virtual int FindItem(const std::string &text) const override;
 	virtual TransactionResult HandleShortcuts(SDL_Keycode key) override;
 

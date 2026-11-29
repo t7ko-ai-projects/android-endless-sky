@@ -187,7 +187,8 @@ double ShipyardPanel::ButtonPanelHeight() const
 {
 	// The 50 = (3 x 10 (pad) + 20 x 1 (text)) for the credit information line.
 	// Add 20 to make room for the fleet capacity line if that gamerule is active.
-	return 50 + BUTTON_HEIGHT * 2 + BUTTON_ROW_PAD * 1 + 20 * hasFleetCapacity;
+	// t7: plus a third row, for Select captured and Keep.
+	return 50 + BUTTON_HEIGHT * 3 + BUTTON_ROW_PAD * 2 + 20 * hasFleetCapacity;
 }
 
 
@@ -311,6 +312,21 @@ void ShipyardPanel::DrawButtons()
 	// Clear the buttonZones, they will be populated again as buttons are drawn.
 	buttonZones.clear();
 
+	// t7: Row 0, captured ships: select them all for sale, or keep the selected ones.
+	bool anyCaptured = false;
+	for(const shared_ptr<Ship> &ship : player.Ships())
+		anyCaptured |= ship.get() != player.Flagship() && player.IsCaptured(*ship)
+			&& ship->GetPlanet() == player.GetPlanet();
+	bool anySelectedCaptured = false;
+	for(const Ship *ship : playerShips)
+		anySelectedCaptured |= player.IsCaptured(*ship);
+	DrawButton("Select _captured",
+		Rectangle(Point(buttonCenterX + buttonOffsetX * -.5, rowBaseY + rowOffsetY * -1),
+			Point(2. * BUTTON_WIDTH + BUTTON_COL_PAD, BUTTON_HEIGHT)),
+		anyCaptured, hoverButton == 'c', 'c');
+	DrawButton("K_eep",
+		Rectangle(Point(buttonCenterX + buttonOffsetX * 1, rowBaseY + rowOffsetY * -1), buttonSize),
+		anySelectedCaptured, hoverButton == 'e', 'e');
 	// Row 1
 	DrawButton("_Buy",
 		Rectangle(Point(buttonCenterX + buttonOffsetX * -1, rowBaseY + rowOffsetY * 0), buttonSize),
@@ -391,6 +407,10 @@ ShopPanel::TransactionResult ShipyardPanel::HandleShortcuts(SDL_Keycode key)
 		if(playerShip)
 			Sell(true);
 	}
+	else if(key == 'c')
+		SelectCaptured();
+	else if(key == 'e')
+		KeepSelected();
 
 	return result;
 }
@@ -464,6 +484,30 @@ void ShipyardPanel::DoBuyButton()
 	GetUI().Push(ShipNameDialogPanel::Create(
 			DialogPanel::FunctionButton(this, "Buy", 'b', &ShipyardPanel::BuyShip),
 			message));
+}
+
+
+
+void ShipyardPanel::SelectCaptured()
+{
+	const Planet *here = player.GetPlanet();
+	playerShips.clear();
+	playerShip = nullptr;
+	for(const shared_ptr<Ship> &ship : player.Ships())
+		if(ship.get() != player.Flagship() && player.IsCaptured(*ship) && ship->GetPlanet() == here)
+		{
+			playerShips.insert(ship.get());
+			if(!playerShip)
+				playerShip = ship.get();
+		}
+}
+
+
+
+void ShipyardPanel::KeepSelected()
+{
+	for(const Ship *ship : playerShips)
+		player.SetCaptured(*ship, false);
 }
 
 

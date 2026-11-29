@@ -58,6 +58,9 @@ Each fork feature gets one step: one action and one thing to look at.
 18. **Flagship sale warning** ([spec](flagship-sale-warning.md)). In a shipyard, select your
    flagship and tap Sell: a red warning appears first; Keep it cancels, Sell flagship goes
    on to the usual dialog. Selling another ship shows only the usual dialog.
+19. **Captured ships** ([spec](captured-ship-sale.md)). Capture two ships: they get a `*` in
+   the fleet list and "captured to sell: 2" shows. Select one, tap Keep: its `*` goes. Land at
+   a shipyard: the reminder shows; tap Select captured: the other one is selected; Sell it.
 
 ## Adding a feature
 

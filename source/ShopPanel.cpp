@@ -1127,6 +1127,13 @@ void ShopPanel::DrawShipsSidebar()
 			}
 		}
 
+		// t7: captured ships awaiting sale get a yellow corner mark, top right.
+		if(player.IsCaptured(*ship) && ship.get() != player.Flagship())
+		{
+			static const Point CORNER = .35 * Point(ICON_TILE, -ICON_TILE);
+			FillShader::Fill(point + CORNER, Point(8., 8.), dark);
+			FillShader::Fill(point + CORNER, Point(6., 6.), Color(1.f, .85f, 0.f, 1.f));
+		}
 		if(ship->IsParked())
 		{
 			static const Point CORNER = .35 * Point(ICON_TILE, ICON_TILE);

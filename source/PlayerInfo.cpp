@@ -365,6 +365,8 @@ void PlayerInfo::Load(const filesystem::path &path, const shared_ptr<PilotProfil
 			shouldLaunch = true;
 		else if(key == "cloaked")
 			isCloaking = true;
+		else if(key == "t7 captured ship" && hasValue)
+			capturedShips.insert(child.Token(1));
 		else if(key == "playtime" && hasValue)
 			playTime = child.Value(1);
 		else if(key == "idle time" && hasValue)
@@ -1066,6 +1068,33 @@ bool PlayerInfo::ShouldLaunch() const
 
 
 
+bool PlayerInfo::IsCaptured(const Ship &ship) const
+{
+	return capturedShips.contains(ship.UUID().ToString());
+}
+
+
+
+void PlayerInfo::SetCaptured(const Ship &ship, bool captured)
+{
+	if(captured)
+		capturedShips.insert(ship.UUID().ToString());
+	else
+		capturedShips.erase(ship.UUID().ToString());
+}
+
+
+
+int PlayerInfo::CapturedCount() const
+{
+	int count = 0;
+	for(const shared_ptr<Ship> &ship : ships)
+		count += !ship->IsDestroyed() && IsCaptured(*ship);
+	return count;
+}
+
+
+
 bool PlayerInfo::IsCloaking() const
 {
 	return isCloaking;
@@ -1322,6 +1351,8 @@ void PlayerInfo::CaptureShip(const shared_ptr<Ship> &ship)
 	ships.push_back(ship);
 	ship->SetIsSpecial();
 	ship->SetIsYours();
+	// t7: tag it for bulk sale.
+	SetCaptured(*ship, true);
 	if(ship->HasBays())
 		displayCarrierHelp = true;
 	CalculateScanners(ship);
@@ -5063,6 +5094,10 @@ void PlayerInfo::Save(DataWriter &out) const
 	// meaning that they should take off while cloaked upon reloading this save.
 	if(isCloaking)
 		out.Write("cloaked");
+	// t7: captured ships awaiting sale; tags of ships no longer in the fleet are dropped.
+	for(const shared_ptr<Ship> &ship : ships)
+		if(capturedShips.contains(ship->UUID().ToString()))
+			out.Write("t7 captured ship", ship->UUID().ToString());
 	for(const System *system : travelPlan)
 		out.Write("travel", system->TrueName());
 	if(travelDestination)
