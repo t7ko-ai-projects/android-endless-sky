@@ -49,6 +49,8 @@ protected:
 	virtual TransactionResult CanDoBuyButton() const;
 	virtual void DoBuyButton();
 	virtual void Sell(bool storeOutfits);
+	// t7: the usual sale dialog, once the flagship warning (if any) was passed.
+	void SellAfterFlagshipWarning(bool storeOutfits);
 	virtual int FindItem(const std::string &text) const override;
 	virtual TransactionResult HandleShortcuts(SDL_Keycode key) override;
 

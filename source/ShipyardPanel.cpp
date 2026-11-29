@@ -18,6 +18,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/Alignment.h"
 #include "comparators/BySeriesAndIndex.h"
 #include "ClickZone.h"
+#include "text/Layout.h"
+#include "Rectangle.h"
+#include "Color.h"
 #include "DialogPanel.h"
 #include "text/DisplayText.h"
 #include "shader/FillShader.h"
@@ -42,6 +45,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "UI.h"
 
 #include <algorithm>
+#include <functional>
 #include <utility>
 
 class System;
@@ -49,6 +53,69 @@ class System;
 using namespace std;
 
 namespace {
+	// t7: a red full-screen warning shown before the usual sale dialog when the flagship is
+	// among the ships to sell. Only a tap on "Sell flagship" goes on; Back, Escape, Enter
+	// and taps anywhere else cancel.
+	class FlagshipSaleWarning : public Panel {
+	public:
+		FlagshipSaleWarning(const string &name, function<void()> onConfirm)
+			: name(name), onConfirm(std::move(onConfirm)) {}
+
+		virtual void Draw() override
+		{
+			DrawBackdrop();
+			const Color red(.9f, .1f, .1f, 1.f);
+			const Color &bright = *GameData::Colors().Get("bright");
+			FillShader::Fill(Point(), Point(Screen::Width(), Screen::Height()), Color(.25f, 0.f, 0.f, .85f));
+			FillShader::Fill(Point(), BOX + Point(8., 8.), red);
+			FillShader::Fill(Point(), BOX, Color(.05f, 0.f, 0.f, 1.f));
+
+			const Font &big = FontSet::Get(18);
+			const Font &font = FontSet::Get(14);
+			const auto centered = [](const Font &f, const string &text, double y, const Color &color) {
+				f.Draw({text, {static_cast<int>(BOX.X() - 40.), Alignment::CENTER, Truncate::MIDDLE}},
+					Point(-.5 * (BOX.X() - 40.), y), color);
+			};
+			centered(big, "!!  WARNING  !!", -.5 * BOX.Y() + 20., red);
+			centered(big, "You are about to sell your FLAGSHIP:", -.5 * BOX.Y() + 60., bright);
+			centered(big, name, -.5 * BOX.Y() + 90., red);
+			centered(font, "The next ship in your fleet becomes your flagship.", -.5 * BOX.Y() + 125., bright);
+
+			const auto button = [&](const Rectangle &box, const string &text, const Color &frame, const Color &fill) {
+				FillShader::Fill(box.Center(), box.Dimensions(), frame);
+				FillShader::Fill(box.Center(), box.Dimensions() - Point(4., 4.), fill);
+				big.Draw(text, box.Center() - .5 * Point(big.Width(text), big.Height()), bright);
+			};
+			button(CancelBox(), "Keep it", bright, Color(.15f, .15f, .15f, 1.f));
+			button(SellBox(), "Sell flagship", red, Color(.35f, 0.f, 0.f, 1.f));
+		}
+
+
+	protected:
+		virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override
+		{
+			GetUI().Pop(this);
+			return true;
+		}
+
+		virtual bool Click(int x, int y, MouseButton button, int clicks) override
+		{
+			GetUI().Pop(this);
+			if(SellBox().Contains(Point(x, y)))
+				onConfirm();
+			return true;
+		}
+
+
+	private:
+		static Rectangle CancelBox() { return Rectangle(Point(-120., .5 * BOX.Y() - 40.), Point(180., 44.)); }
+		static Rectangle SellBox() { return Rectangle(Point(120., .5 * BOX.Y() - 40.), Point(180., 44.)); }
+
+		static inline const Point BOX{560., 260.};
+		string name;
+		function<void()> onConfirm;
+	};
+
 	// Label for the description field of the detail pane.
 	const string DESCRIPTION = "description";
 }
@@ -402,6 +469,22 @@ void ShipyardPanel::DoBuyButton()
 
 
 void ShipyardPanel::Sell(bool storeOutfits)
+{
+	// t7: selling the flagship gets its own warning first.
+	const Ship *flagship = player.Flagship();
+	for(const Ship *ship : playerShips)
+		if(ship == flagship)
+		{
+			GetUI().Push(new FlagshipSaleWarning(flagship->GivenName(),
+				[this, storeOutfits]() { SellAfterFlagshipWarning(storeOutfits); }));
+			return;
+		}
+	SellAfterFlagshipWarning(storeOutfits);
+}
+
+
+
+void ShipyardPanel::SellAfterFlagshipWarning(bool storeOutfits)
 {
 	static const int MAX_LIST = 20;
 

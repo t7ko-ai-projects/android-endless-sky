@@ -55,6 +55,9 @@ Each fork feature gets one step: one action and one thing to look at.
    description of the build and its date.
 17. **Double-tap to land** ([spec](map-double-tap-land.md)). In flight, open the map and
    double-tap a planet card of this system: the map closes and your ship lands there.
+18. **Flagship sale warning** ([spec](flagship-sale-warning.md)). In a shipyard, select your
+   flagship and tap Sell: a red warning appears first; Keep it cancels, Sell flagship goes
+   on to the usual dialog. Selling another ship shows only the usual dialog.
 
 ## Adding a feature
 

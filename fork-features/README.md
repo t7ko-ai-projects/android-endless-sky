@@ -24,3 +24,4 @@ build after every rebase onto an upstream release.
 | Target picker on long press | [target-picker.md](target-picker.md) | `t7: feat` commit |
 | Main menu: build note | [build-note.md](build-note.md) | `t7: feat` commit |
 | Map: double-tap a planet to land | [map-double-tap-land.md](map-double-tap-land.md) | `t7: feat` commit |
+| Shipyard: flagship sale warning | [flagship-sale-warning.md](flagship-sale-warning.md) | `t7: feat` commit |
