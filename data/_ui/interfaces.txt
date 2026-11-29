@@ -1615,6 +1615,11 @@ interface "hud"
 		color "medium"
 		width 135
 		truncate back
+	# t7: jumps left on the route, just under the navigation panel.
+	string "t7 jumps left"
+		from 230 62
+		align left
+		color "medium"
 	
 	sprite "ui/target"
 		from 0 240

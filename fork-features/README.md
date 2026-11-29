@@ -26,3 +26,4 @@ build after every rebase onto an upstream release.
 | Map: double-tap a planet to land | [map-double-tap-land.md](map-double-tap-land.md) | `t7: feat` commit |
 | Shipyard: flagship sale warning | [flagship-sale-warning.md](flagship-sale-warning.md) | `t7: feat` commit |
 | Bulk sale of captured ships | [captured-ship-sale.md](captured-ship-sale.md) | `t7: feat` commit |
+| HUD: jumps left on the route | [jumps-left.md](jumps-left.md) | `t7: feat` commit |
