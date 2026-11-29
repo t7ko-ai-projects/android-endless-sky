@@ -107,6 +107,16 @@ private:
 	bool boardNearestDisabled = false;
 	int boardLightSteps = 0;
 	Point BoardLightCenter() const;
+	// t7: a tap on the land button lands; a long press waits for the fleet, then lands.
+	Rectangle landButtonBox;
+	int landFingerId = -1;
+	int landHoldSteps = 0;
+	bool isWaitingForFleet = false;
+	int waitSteps = 0;
+	const System *waitSystem = nullptr;
+	void StartWaitingForFleet();
+	void StopWaitingForFleet();
+	void StepWaitingForFleet();
 	bool canDrag = false;
 
 	// track zoom gestures

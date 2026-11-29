@@ -507,7 +507,16 @@ namespace {
 	// t7: disabled ships the escorts were told to destroy, and the system that was in.
 	vector<weak_ptr<Ship>> destroyQueue;
 	const System *destroySystem = nullptr;
+	// t7: hold the player's landing until the fleet is here.
+	bool holdLanding = false;
 	bool destroyAnnounced = false;
+}
+
+
+
+void AI::SetHoldLanding(bool hold)
+{
+	holdLanding = hold;
 }
 
 
@@ -5233,7 +5242,8 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands)
 
 	if(autoPilot.Has(Command::LAND) || (autoPilot.Has(Command::JUMP | Command::FLEET_JUMP) && isWormhole))
 	{
-		if(activeCommands.Has(Command::WAIT) || (autoPilot.Has(Command::FLEET_JUMP) && !EscortsReadyToLand(ship)))
+		if(activeCommands.Has(Command::WAIT) || (autoPilot.Has(Command::FLEET_JUMP) && !EscortsReadyToLand(ship))
+				|| (holdLanding && autoPilot.Has(Command::LAND)))
 			command |= Command::WAIT;
 
 		if(ship.GetPlanet())

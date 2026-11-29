@@ -3568,9 +3568,11 @@ interface "main buttons" bottom right
 
 	# Overlayed on the navigational panel, which displays something like
 	# "Can land on: Earth"
+	# t7: handled by MainPanel instead of a button: a tap lands, a long press waits for
+	# the fleet to arrive and then lands.
 	visible
 	active
-	button "Land on planet / station"
+	box "t7 land button"
 		from 200 0 to 380 60
 
 	# hidden button in top-left corner that turns on fast-forwarding

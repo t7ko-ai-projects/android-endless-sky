@@ -63,6 +63,10 @@ Each fork feature gets one step: one action and one thing to look at.
    a shipyard: the reminder shows; tap Select captured: the other one is selected; Sell it.
 20. **Jumps left** ([spec](jumps-left.md)). Plot a route three jumps long and take off:
    "3 jumps left" shows under the navigation panel; after a jump it reads 2.
+21. **Land when the fleet is here** ([spec](land-when-fleet-here.md)). Jump ahead of your
+   escorts, then hold the navigation panel: "Waiting for fleet: 1/3" shows and your ship
+   flies to the planet and hovers there; when the last escort arrives, it lands. Also try the
+   long press while it is already flying in to land. Tap instead: it lands at once.
 
 ## Adding a feature
 

@@ -846,8 +846,10 @@ void Engine::Step(bool isActive)
 		info.SetString("navigation mode", "Navigation:");
 		info.SetString("destination", "no destination");
 	}
-	// t7: how many jumps are left on the route, under the destination.
-	if(player.HasTravelPlan())
+	// t7: how many jumps are left on the route, under the destination, unless there is a note.
+	if(!navigationNote.empty())
+		info.SetString("t7 jumps left", navigationNote);
+	else if(player.HasTravelPlan())
 	{
 		const size_t jumps = player.TravelPlan().size();
 		info.SetString("t7 jumps left", to_string(jumps) + (jumps == 1 ? " jump left" : " jumps left"));

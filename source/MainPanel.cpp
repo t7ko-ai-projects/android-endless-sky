@@ -20,6 +20,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "CrashState.h"
 #include "RadialSelectionPanel.h"
 #include "TargetPickerPanel.h"
+#include "AI.h"
 #include "Color.h"
 #include "Weapon.h"
 #include "shader/RingShader.h"
@@ -97,6 +98,15 @@ void MainPanel::Step()
 		}
 	}
 	nearestDisabled = TargetPickerPanel::NearestDisabled(player, engine.Ships());
+
+	// t7: held long enough on the land button: wait for the fleet, then land.
+	if(landFingerId >= 0 && isActive && ++landHoldSteps >= 30)
+	{
+		landFingerId = -1;
+		StartWaitingForFleet();
+	}
+	if(isActive)
+		StepWaitingForFleet();
 
 	// t7: held long enough on the target display: open the target picker.
 	if(targetFingerId >= 0 && isActive && ++targetHoldSteps >= 30)
@@ -227,6 +237,7 @@ void MainPanel::Draw()
 		const Interface *mapInterface = GameData::Interfaces().Get("map");
 		const Interface *mapButtonUi = GameData::Interfaces().Get("main buttons");
 		targetSelectorBox = mapButtonUi->GetBox("t7 target selector");
+		landButtonBox = mapButtonUi->GetBox("t7 land button");
 		if(player.MapZoom() >= static_cast<int>(mapInterface->GetValue("max zoom")))
 			info.SetCondition("max zoom");
 		if(player.MapZoom() <= static_cast<int>(mapInterface->GetValue("min zoom")))
@@ -537,6 +548,13 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 
 	// If the gui is active, check for input
 	bool isActive = (GetUI().Top().get() == this);
+	// t7: the land button; FingerUp or Step decides between a tap and a long press.
+	if (isActive && landButtonBox.Width() && landButtonBox.Contains(Point(x, y)))
+	{
+		landFingerId = fid;
+		landHoldSteps = 0;
+		return true;
+	}
 	// t7: the boarding light.
 	if (isActive && targetSelectorBox.Width() && !nearestDisabled.expired()
 			&& Point(x, y).Distance(BoardLightCenter()) <= 26.)
@@ -567,6 +585,93 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 
 
 
+void MainPanel::StartWaitingForFleet()
+{
+	Ship *flagship = player.Flagship();
+	if(!flagship || !flagship->GetSystem() || player.GetPlanet())
+		return;
+	// Keep the current landing target; without one, take the nearest planet that can be
+	// landed on, as the game's Land command would.
+	const StellarObject *target = flagship->GetTargetStellar();
+	if(!target || !target->HasValidPlanet() || !target->GetPlanet()->IsAccessible(flagship))
+	{
+		target = nullptr;
+		double closest = 0.;
+		for(const StellarObject &object : flagship->GetSystem()->Objects())
+			if(object.HasSprite() && object.HasValidPlanet() && object.GetPlanet()->IsAccessible(flagship)
+					&& object.IsVisible(flagship->Position()))
+			{
+				const double distance = flagship->Position().Distance(object.Position());
+				if(!target || distance < closest)
+				{
+					target = &object;
+					closest = distance;
+				}
+			}
+	}
+	if(!target)
+		return;
+	// Too late once the landing itself has begun.
+	if(flagship->IsLanding())
+		return;
+	// Fly there now (unless it already is), and hold over the planet until the fleet is here.
+	const bool isLanding = flagship->Commands().Has(Command::LAND) && flagship->GetTargetStellar() == target;
+	flagship->SetTargetStellar(target);
+	AI::SetHoldLanding(true);
+	if(!isLanding)
+		Command::InjectOnce(Command::LAND);
+	isWaitingForFleet = true;
+	waitSteps = 0;
+	waitSystem = flagship->GetSystem();
+	UI::PlaySound(UI::UISound::NORMAL);
+}
+
+
+
+void MainPanel::StopWaitingForFleet()
+{
+	isWaitingForFleet = false;
+	waitSystem = nullptr;
+	AI::SetHoldLanding(false);
+	engine.SetNavigationNote("");
+}
+
+
+
+void MainPanel::StepWaitingForFleet()
+{
+	if(!isWaitingForFleet)
+		return;
+	const Ship *flagship = player.Flagship();
+	// Stop waiting if the landing was called off (steering, another command) or is impossible.
+	if(!flagship || player.GetPlanet() || flagship->GetSystem() != waitSystem || !flagship->GetTargetStellar()
+			|| (++waitSteps > 5 && !flagship->Commands().Has(Command::LAND)))
+	{
+		StopWaitingForFleet();
+		return;
+	}
+	// Escorts that can come: not parked, destroyed or disabled, and not stowed in a carrier.
+	int expected = 0;
+	int here = 0;
+	for(const shared_ptr<Ship> &ship : player.Ships())
+	{
+		if(ship.get() == flagship || ship->IsParked() || ship->IsDestroyed() || ship->IsDisabled()
+				|| !ship->GetSystem())
+			continue;
+		++expected;
+		here += ship->GetSystem() == waitSystem;
+	}
+	if(here >= expected)
+	{
+		// Releasing the hold lets the landing autopilot finish.
+		StopWaitingForFleet();
+		return;
+	}
+	engine.SetNavigationNote("Waiting for fleet: " + to_string(here) + "/" + to_string(expected));
+}
+
+
+
 Point MainPanel::BoardLightCenter() const
 {
 	return targetSelectorBox.TopLeft() + Point(14., 6.);
@@ -578,7 +683,7 @@ bool MainPanel::FingerMove(int x, int y, int fid)
 {
 	if (!canClick)
 		return false;
-	if (fid == targetFingerId)
+	if (fid == targetFingerId || fid == landFingerId)
 		return true;
 
 	if(zoomGesture.FingerMove(Point(x, y), fid))
@@ -594,6 +699,16 @@ bool MainPanel::FingerMove(int x, int y, int fid)
 
 bool MainPanel::FingerUp(int x, int y, int fid)
 {
+	if (fid == landFingerId)
+	{
+		landFingerId = -1;
+		// A tap lands, or cancels the wait.
+		if (isWaitingForFleet)
+			StopWaitingForFleet();
+		else
+			Command::InjectOnce(Command::LAND);
+		return true;
+	}
 	if (fid == targetFingerId)
 	{
 		targetFingerId = -1;

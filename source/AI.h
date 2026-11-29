@@ -69,6 +69,8 @@ public:
 	// t7: have the escorts destroy these disabled ships, spread among them, each escort
 	// taking the next one when its target is gone. Any other fleet order cancels it.
 	static void QueueDestroy(const std::vector<std::shared_ptr<Ship>> &targets);
+	// t7: while set, the player's landing autopilot flies to the planet but does not land.
+	static void SetHoldLanding(bool hold);
 	// t7: whether every ship this fleet command would go to already has its order,
 	// so that giving the command again would turn it off.
 	bool FleetHasOrder(const Command &command) const;

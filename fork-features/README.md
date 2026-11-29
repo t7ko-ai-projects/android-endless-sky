@@ -27,3 +27,4 @@ build after every rebase onto an upstream release.
 | Shipyard: flagship sale warning | [flagship-sale-warning.md](flagship-sale-warning.md) | `t7: feat` commit |
 | Bulk sale of captured ships | [captured-ship-sale.md](captured-ship-sale.md) | `t7: feat` commit |
 | HUD: jumps left on the route | [jumps-left.md](jumps-left.md) | `t7: feat` commit |
+| Land once the fleet is here | [land-when-fleet-here.md](land-when-fleet-here.md) | `t7: feat` commit |
