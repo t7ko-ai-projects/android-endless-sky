@@ -763,15 +763,17 @@ bool Panel::DoFingerDown(int x, int y, int fid, int clicks)
 	//      2.5 Trigger a hover as well, as some ui's use this to
 	//          determine where a drag begins from.
 	//   3. Clicks (fallback to mouse click)
-	for(auto it = children.rbegin(); it != children.rend(); ++it)
-		if((*it)->DoFingerDown(x, y, fid, clicks))
-			return true;
-
+	// t7: this panel's buttons first: they are drawn over its child panels (e.g. the fleet
+	// screen's buttons over its scrolling lists), so a tap on one must not reach the child.
 	if(ZoneFingerDown(Point(x, y), fid))
 	{
 		zoneFingerId = fid;
 		return true;
 	}
+	for(auto it = children.rbegin(); it != children.rend(); ++it)
+		if((*it)->DoFingerDown(x, y, fid, clicks))
+			return true;
+
 	if(FingerDown(x, y, fid))
 		return true;
 	Hover(x, y);
@@ -811,16 +813,17 @@ bool Panel::DoFingerUp(int x, int y, int fid)
 	//   1. Zones (these will be buttons)
 	//   2. Finger down events (this will be game controls)
 	//   3. Clicks (fallback to mouse click)
-	for(auto it = children.rbegin(); it != children.rend(); ++it)
-		if((*it)->DoFingerUp(x, y, fid))
-			return true;
-
+	// t7: a finger that went down on one of this panel's buttons is this panel's.
 	if(fid == zoneFingerId)
 	{
 		zoneFingerId = -1;
 		if (HasZone(Point(x, y)))
 			return true;
 	}
+	for(auto it = children.rbegin(); it != children.rend(); ++it)
+		if((*it)->DoFingerUp(x, y, fid))
+			return true;
+
 	if(FingerUp(x, y, fid))
 		return true;
 	if (fid == panelFingerId)
