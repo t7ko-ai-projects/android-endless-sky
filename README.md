@@ -1,3 +1,57 @@
+# Endless Sky (t7)
+
+This is a personal fork of [endless-mobile](https://github.com/thewierdnut/endless-mobile),
+the Android port of [Endless Sky](https://endless-sky.github.io/), with some small tweaks to
+make it easier to do routine actions. Gameplay or content is not hacked/modified -- just
+usability fixes.
+
+It installs as its own app, **Endless Sky (t7)**, next to the original.
+
+## What's changed
+
+- **Target picker:** long-press the target display for a grid of every ship in the system
+  (name, model, government, distance, shields and hull). Tap to target, long-press to
+  board; hide single ships or whole models; send escorts to attack a ship or destroy all
+  disabled ships of a model.
+- **Boarding light:** a blinking light next to the target display when there is a disabled
+  ship to board; tap it to board the nearest one. "Done and hide" buttons on the boarding
+  screen.
+- **Land once the fleet is here:** long-press the "Can land on" panel; your ship flies to the
+  planet and waits over it until all escorts have arrived.
+- **HUD:** jumps left on the route; escort counts with a warning light, the fleet's lowest
+  shield and hull percentages, and a yellow alert when an escort is low on energy or
+  overheating.
+- **Fleet command menu:** toggled orders (e.g. gather around me) stay highlighted; the cloak
+  button turns red while cloaked.
+- **Map:** full details of shrouded systems you have visited, notes on systems, a dot on
+  uninhabited systems with a planet you can land on, and double-tap a planet card to land
+  there.
+- **Shipyard:** a distinct warning before selling your flagship; captured ships are marked
+  and can be selected and sold in bulk (with "Keep" for the ones you want to keep).
+- **Outfitter:** ticks show how many of the selected item each ship carries.
+- **Ship and fleet info:** scrolling stats and outfits, the full energy/heat table, the
+  Jettison button, and a scrollbar with To Top / To Bottom in the fleet list.
+- **Saving:** a Save button when landed, and a save when the app goes to the background.
+- **Nerve gas:** dropped on capture and never picked up again.
+- **Wider scrollbars** in the shops; buttons that sit over scrolling lists work.
+
+Details of each change: [fork-features](fork-features/README.md).
+
+## Install
+
+- **With [Obtainium](https://github.com/ImranR98/Obtainium):** add
+  `https://github.com/t7ko-ai-projects/android-endless-sky`. It installs the latest release
+  and offers each new one as an update.
+- **By hand:** download the APK from
+  [Releases](https://github.com/t7ko-ai-projects/android-endless-sky/releases/latest) and
+  open it on the phone.
+
+Google Play Protect may block the install (in Obtainium this shows as an unclear error).
+Install that version by hand then: open the APK and tap **More details** -> **Install
+anyway**.
+
+The rest of this page is upstream's README.
+
 # Endless Mobile
 
 This is a fork of [endless-sky](https://endless-sky.github.io/) that will attempt to add android support, as well as touchscreen and user interface updates that should make it useful for other platforms as well.
